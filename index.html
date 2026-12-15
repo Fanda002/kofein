@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Kofein" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Interaktivní simulátor kofeinu a spánku</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #FFFFFF;
+      --ink: #111111;
+      --ink-strong: #111111;
+      --muted: #666666;
+      --muted-soft: #7A7F87;
+      --panel: #F8F9FA;
+      --surface: #FFFFFF;
+      --border: rgba(0, 0, 0, 0.09);
+      --border-strong: rgba(0, 0, 0, 0.16);
+      --hover-bg: rgba(0, 0, 0, 0.04);
+      --slider-track: #DCDFE3;
+      --accent: #1A73E8;
+      --ok: #1E7E45;
+      --warn: #E37400;
+      --danger: #D93025;
+      --danger-soft: rgba(217, 48, 37, 0.10);
+      --btn-active-bg: #111111;
+      --btn-active-fg: #FFFFFF;
+      --tooltip-bg: #111111;
+      --tooltip-border: #111111;
+      --tooltip-title: #FFFFFF;
+      --tooltip-body: #E8EAED;
+    }
+
+    html.dark {
+      color-scheme: dark;
+      --bg: #111317;
+      --ink: #F1F3F5;
+      --ink-strong: #F1F3F5;
+      --muted: #9AA0A6;
+      --muted-soft: #80868B;
+      --panel: #181B20;
+      --surface: #111317;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --hover-bg: rgba(255, 255, 255, 0.07);
+      --slider-track: #353942;
+      --accent: #4B91F1;
+      --ok: #2EA05B;
+      --warn: #F2992E;
+      --danger: #F05248;
+      --danger-soft: rgba(240, 82, 72, 0.14);
+      --btn-active-bg: #F1F3F5;
+      --btn-active-fg: #111317;
+      --tooltip-bg: #1D2129;
+      --tooltip-border: #353B47;
+      --tooltip-title: #F1F3F5;
+      --tooltip-body: #D2D6DC;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding:
+        max(24px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(36px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding:
+          max(36px, env(safe-area-inset-top))
+          max(24px, env(safe-area-inset-right))
+          max(44px, env(safe-area-inset-bottom))
+          max(24px, env(safe-area-inset-left));
+        gap: 24px;
+      }
+    }
+
+    /* Ikony SVG */
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .icon-sm {
+      width: 16px;
+      height: 16px;
+    }
+    .icon-lg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* A. Hlavička a předvolby */
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    @media (min-width: 640px) {
+      h1 {
+        font-size: 28px;
+      }
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .theme-btn {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .theme-btn:hover {
+      background: var(--hover-bg);
+    }
+
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.2;
+      padding: 7px 13px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--panel);
+    }
+
+    .pill-btn.active {
+      background: var(--btn-active-bg);
+      color: var(--btn-active-fg);
+      border-color: var(--btn-active-bg);
+    }
+
+    .pill-btn.clear-btn {
+      color: var(--muted);
+    }
+
+    .pill-btn.clear-btn:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    /* Sdílený panel */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .panel {
+        padding: 20px;
+      }
+    }
+
+    /* B. Nastavení spánku a metabolismu */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px 24px;
+    }
+
+    @media (min-width: 720px) {
+      .settings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-value {
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted-soft);
+    }
+
+    .thresholds-note {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .thresholds-note strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 9999px;
+      background: var(--slider-track);
+      outline: none;
+      cursor: pointer;
+      margin: 4px 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    /* Form inputs */
+    select, input[type="time"], input[type="number"] {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 10px;
+      outline: none;
+      min-width: 0;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    select:focus, input[type="time"]:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.18);
+    }
+
+    select option {
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    /* C. Editor nápojů */
+    .editor-head {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .editor-head {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title .icon {
+      color: var(--muted);
+    }
+
+    .quick-add-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .quick-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .drinks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drinks-empty {
+      text-align: center;
+      padding: 20px 12px;
+      font-size: 13px;
+      color: var(--muted-soft);
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+    }
+
+    .drink-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .drink-row .drink-select {
+      grid-column: 1 / -1;
+      width: 100%;
+    }
+
+    .drink-row .drink-time {
+      width: 100%;
+    }
+
+    @media (min-width: 600px) {
+      .drink-row {
+        grid-template-columns: 1fr 112px 104px 34px;
+      }
+      .drink-row .drink-select {
+        grid-column: auto;
+      }
+    }
+
+    .mg-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .mg-wrap input {
+      width: 100%;
+      padding-right: 32px;
+    }
+
+    .mg-suffix {
+      position: absolute;
+      right: 10px;
+      font-size: 11px;
+      color: var(--muted-soft);
+      pointer-events: none;
+    }
+
+    .del-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      justify-self: end;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .del-btn:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* D. Čtyři KPI karty */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (min-width: 720px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-card.has-status-bar {
+      border-top-width: 3px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--ink);
+    }
+
+    .kpi-unit {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .kpi-sub.strong-status {
+      font-weight: 600;
+    }
+
+    .text-danger {
+      color: var(--danger) !important;
+    }
+
+    /* E. Graf (čistý HTML5 Canvas bez rámečku) */
+    .chart-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chart-title {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @media (min-width: 640px) {
+      .chart-wrap {
+        height: 370px;
+      }
+    }
+
+    #caffeineCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      background: var(--tooltip-bg);
+      border: 1px solid var(--tooltip-border);
+      color: var(--tooltip-body);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+      min-width: 190px;
+      max-width: 245px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      z-index: 10;
+    }
+
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    .tooltip-title {
+      font-weight: 650;
+      color: var(--tooltip-title);
+      margin-bottom: 4px;
+    }
+
+    .tooltip-intake {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--tooltip-title);
+      font-weight: 500;
+    }
+
+    .footer {
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--muted-soft);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+
+    <!-- A. Hlavička a rychlé předvolby dne -->
+    <header class="header">
+      <div class="header-top">
+        <div>
+          <h1>Interaktivní simulátor kofeinu a spánku</h1>
+          <p class="subtitle">
+            Nasimulujte si denní příjem kofeinu, sledujte jeho odbourávání, plazmatickou koncentraci a zbytkovou hladinu během nočního spánku.
+          </p>
+        </div>
+
+        <button
+          id="themeToggle"
+          class="theme-btn"
+          type="button"
+          title="Přepnout světlý / tmavý režim"
+          aria-label="Přepnout světlý nebo tmavý režim"
+        ></button>
+      </div>
+
+      <div class="presets-row">
+        <button type="button" data-preset="office" class="pill-btn preset-btn">Kancelář (3 kávy)</button>
+        <button type="button" data-preset="morning" class="pill-btn preset-btn">Dopolední režim</button>
+        <button type="button" data-preset="coldbrew" class="pill-btn preset-btn">Odpolední cold brew</button>
+        <button type="button" id="clearAllBtn" class="pill-btn clear-btn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+          </svg>
+          Vyčistit
+        </button>
+      </div>
+    </header>
+
+    <!-- B. Panel nastavení spánku a metabolismu -->
+    <section aria-label="Nastavení spánku a metabolismu" class="panel">
+      <div class="settings-grid">
+
+        <!-- 1. Čas ulehnutí -->
+        <div class="control-group">
+          <div class="control-head">
+            <label for="bedtimeSlider" class="control-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              Čas ulehnutí
+            </label>
+            <span id="bedtimeDisplay" class="control-value tabular-nums">23:00</span>
+          </div>
+          <input id="bedtimeSlider" type="range" min="20" max="26" step="0.25" value="23" />
+          <div class="range-scale tabular-nums">
+            <span>20:00</span>
+            <span>23:00</span>
+            <span>02:00</span>
+          </div>
+        </div>
+
+        <!-- 2. Délka spánku -->
+        <div class="control-group">
+          <div class="control-head">
+            <label for="sleepSlider" class="control-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 2M5 3 2 6M22 6l-3-3" />
+              </svg>
+              Délka spánku
+            </label>
+            <span id="sleepDisplay" class="control-value tabular-nums">8,0 h (do 07:00)</span>
+          </div>
+          <input id="sleepSlider" type="range" min="5" max="10" step="0.5" value="8" />
+          <div class="range-scale tabular-nums">
+            <span>5,0 h</span>
+            <span>7,5 h</span>
+            <span>10,0 h</span>
+          </div>
+        </div>
+
+        <!-- 3. Poločas odbourávání kofeinu -->
+        <div class="control-group">
+          <div class="control-head">
+            <label for="halfLifeProfile" class="control-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 3h6M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.25h12.4a1.5 1.5 0 0 0 1.3-2.25L14 9.5V3" />
+                <path d="M7.5 15h9" />
+              </svg>
+              Poločas odbourávání
+            </label>
+            <span id="halfLifeDisplay" class="control-value tabular-nums">5,0 h</span>
+          </div>
+          <select id="halfLifeProfile">
+            <option value="fast">Rychlý metabolizátor / kuřák (3,5 h)</option>
+            <option value="average" selected>Průměrný dospělý (5,0 h)</option>
+            <option value="ocp_low">Nízkodávková HAK (7,9 h)</option>
+            <option value="slow">Pomalý metabolizátor / HAK (9,0 h)</option>
+            <option value="pregnancy">Těhotenství – 3. trimestr (10,5 h)</option>
+            <option value="custom">Vlastní poločas</option>
+          </select>
+          <input id="halfLifeSlider" type="range" min="2" max="12" step="0.5" value="5" />
+          <div class="range-scale tabular-nums">
+            <span>2 h</span>
+            <span>7 h</span>
+            <span>12 h</span>
+          </div>
+        </div>
+
+        <!-- 4. Tělesná hmotnost -->
+        <div class="control-group">
+          <div class="control-head">
+            <label for="weightSlider" class="control-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <path d="M8 10a4 4 0 0 1 8 0M12 10l1.5-2" />
+              </svg>
+              Tělesná hmotnost
+            </label>
+            <span id="weightDisplay" class="control-value tabular-nums">70 kg</span>
+          </div>
+          <input id="weightSlider" type="range" min="45" max="120" step="1" value="70" />
+          <div class="range-scale tabular-nums">
+            <span>45 kg</span>
+            <span>80 kg</span>
+            <span>120 kg</span>
+          </div>
+          <p id="weightThresholds" class="thresholds-note tabular-nums">
+            Práh útlumu delta: <strong>60 mg</strong> · Jemný práh: <strong>32 mg</strong>
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- C. Editor jednotlivých káv a nápojů během dne -->
+    <section aria-label="Editor nápojů během dne" class="panel">
+      <div class="editor-head">
+        <h2 class="section-title">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17 8h1a4 4 0 0 1 0 8h-1" />
+            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z" />
+            <path d="M6 2v3M10 2v3M14 2v3" />
+          </svg>
+          Kávy a nápoje během dne
+        </h2>
+        <div class="quick-add-row">
+          <button type="button" data-quick-add="espresso" class="quick-btn">+ Espresso</button>
+          <button type="button" data-quick-add="filter" class="quick-btn">+ Filtr</button>
+          <button type="button" data-quick-add="double" class="quick-btn">+ Double</button>
+          <button type="button" data-quick-add="coldbrew" class="quick-btn">+ Cold brew</button>
+        </div>
+      </div>
+
+      <div id="drinksList" class="drinks-list"></div>
+    </section>
+
+    <!-- D. Čtyři živé přehledové KPI karty -->
+    <section aria-label="Přehledové ukazatele" class="kpi-grid">
+      <!-- KPI 1: Při ulehnutí -->
+      <div id="kpiBedCard" class="kpi-card has-status-bar">
+        <span class="kpi-label">Při ulehnutí</span>
+        <div id="kpiBedMg" class="kpi-value tabular-nums">0 mg</div>
+        <div id="kpiBedStatus" class="kpi-sub strong-status">Nízká zbytková hladina</div>
+      </div>
+
+      <!-- KPI 2: Odhad v plazmě -->
+      <div class="kpi-card">
+        <span class="kpi-label">Odhad v plazmě</span>
+        <div id="kpiPlasma" class="kpi-value tabular-nums">0,00 <span class="kpi-unit">µmol/l</span></div>
+        <div id="kpiDeltaTime" class="kpi-sub tabular-nums">Pod prahem delta (7,35 µmol/l)</div>
+      </div>
+
+      <!-- KPI 3: Celkem za den -->
+      <div class="kpi-card">
+        <span class="kpi-label">Celkem za den</span>
+        <div id="kpiTotalMg" class="kpi-value tabular-nums">0 mg</div>
+        <div id="kpiEfsa" class="kpi-sub tabular-nums">Limit EFSA: 400 mg/den</div>
+      </div>
+
+      <!-- KPI 4: Nejzazší filtr -->
+      <div class="kpi-card">
+        <span class="kpi-label">Nejzazší filtr (107 mg)</span>
+        <div id="kpiLatestFilter" class="kpi-value tabular-nums">14:15</div>
+        <div id="kpiLastOffset" class="kpi-sub tabular-nums">Poslední dávka: −8,0 h</div>
+      </div>
+    </section>
+
+    <!-- E. Interaktivní čárový graf (čistý HTML5 Canvas bez rámečku) -->
+    <section aria-label="Graf průběhu kofeinu" class="chart-section">
+      <div class="chart-header">
+        <span class="chart-title">Zbytkový kofein v těle (mg)</span>
+        <div class="legend">
+          <span class="legend-item">
+            <span class="legend-dot" style="background: var(--accent);"></span>Bdělost
+          </span>
+          <span class="legend-item">
+            <span class="legend-dot" style="background: var(--ok);"></span>Nízká hladina
+          </span>
+          <span class="legend-item">
+            <span class="legend-dot" style="background: var(--warn);"></span>Jemný dopad
+          </span>
+          <span class="legend-item">
+            <span class="legend-dot" style="background: var(--danger);"></span>Útlum delta
+          </span>
+        </div>
+      </div>
+
+      <div id="chartWrap" class="chart-wrap">
+        <canvas id="caffeineCanvas" aria-label="Graf zbytkového kofeinu v průběhu dne a spánku"></canvas>
+        <div id="chartTooltip" class="chart-tooltip tabular-nums" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Model vychází z jednokompartmentové farmakokinetiky prvního řádu s 30minutovým lineárním vstřebáváním (Vd = 0,60 l/kg, MW = 194,19 g/mol). Prahy 7,35 µmol/l (útlum pomalých delta vln) a 3,90 µmol/l (jemný dopad na spánek) slouží k orientační edukativní simulaci. Funguje plně offline; nastavení se automaticky ukládá v prohlížeči.
+    </footer>
+
+  </main>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 1. KONSTANTY A DATA
+      // ==========================================
+      const STORAGE_KEY = 'caffeine_sleep_sim_v1';
+      const MW_CAFFEINE = 194.19; // g/mol
+      const VD_PER_KG = 0.60;     // l/kg
+      const DELTA_UMOL = 7.35;    // µmol/l
+      const SUBTLE_UMOL = 3.90;   // µmol/l
+
+      const ICON_MOON = '<svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      const ICON_SUN = '<svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      const ICON_TRASH = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+
+      const DRINK_TYPES = [
+        { id: 'espresso', label: 'Single espresso (30–60 ml)',   short: 'Espresso',            mg: 75 },
+        { id: 'filter',   label: 'Standardní filtr (250 ml)',    short: 'Filtr',               mg: 107 },
+        { id: 'double',   label: 'Double espresso / Flat white', short: 'Double / Flat white', mg: 126 },
+        { id: 'coldbrew', label: 'Velký filtr / Cold brew',      short: 'Cold brew',           mg: 200 },
+        { id: 'instant',  label: 'Instantní káva',               short: 'Instantní káva',      mg: 65 },
+        { id: 'tea',      label: 'Černý čaj (250 ml)',           short: 'Černý čaj',           mg: 47 },
+        { id: 'energy',   label: 'Energetický nápoj (250 ml)',   short: 'Energetický nápoj',   mg: 80 },
+        { id: 'decaf',    label: 'Bezkofeinová káva (decaf)',    short: 'Decaf',               mg: 7 },
+        { id: 'custom',   label: 'Vlastní dávka',                short: 'Vlastní dávka',       mg: 100 },
+      ];
+
+      const DRINK_MAP = Object.fromEntries(DRINK_TYPES.map(d => [d.id, d]));
+
+      const HALF_LIFE_PROFILES = {
+        fast:      3.5,
+        average:   5.0,
+        ocp_low:   7.9,
+        slow:      9.0,
+        pregnancy: 10.5,
+      };
+
+      const PRESETS = {
+        office: [
+          { type: 'filter',   time: '08:00', mg: 107 },
+          { type: 'espresso', time: '11:30', mg: 75 },
+          { type: 'espresso', time: '15:00', mg: 75 },
+        ],
+        morning: [
+          { type: 'filter',   time: '08:00', mg: 107 },
+          { type: 'espresso', time: '10:30', mg: 75 },
+          { type: 'espresso', time: '13:00', mg: 75 },
+        ],
+        coldbrew: [
+          { type: 'espresso', time: '08:30', mg: 75 },
+          { type: 'coldbrew', time: '14:30', mg: 200 },
+        ],
+      };
+
+      function cloneDefaultState() {
+        return {
+          bedtime: 23.0,
+          sleepDuration: 8.0,
+          halfLife: 5.0,
+          halfLifeProfile: 'average',
+          weight: 70,
+          darkMode: false,
+          drinks: PRESETS.office.map(d => ({ ...d })),
+        };
+      }
+
+      // ==========================================
+      // 2. POMOCNÉ FUNKCE
+      // ==========================================
+      function formatCZ(num, decimals = 1) {
+        return num.toFixed(decimals).replace('.', ',');
+      }
+
+      // Časy 00:00–04:29 mapuje na konec téhož dne (24:00–28:29)
+      function parseTimeToSimHours(timeStr) {
+        if (!timeStr || !timeStr.includes(':')) return 8.0;
+        const [h, m] = timeStr.split(':').map(Number);
+        if (Number.isNaN(h) || Number.isNaN(m)) return 8.0;
+        let val = h + m / 60;
+        if (val < 4.5) val += 24;
+        return val;
+      }
+
+      function formatSimHours(simHours) {
+        const totalMin = Math.round((((simHours % 24) + 24) % 24) * 60) % (24 * 60);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function getPalette(isDark) {
+        return isDark
+          ? {
+              wake: '#4B91F1',
+              ok: '#2EA05B',
+              warn: '#F2992E',
+              danger: '#F05248',
+              grid: '#2C313A',
+              axisText: '#9AA0A6',
+              subtleLine: '#7C8594',
+              sleepFill: 'rgba(75, 145, 241, 0.11)',
+              sleepLabel: '#7AB3FF',
+              bedLine: '#636B78',
+              hoverLine: 'rgba(255, 255, 255, 0.22)',
+              dotColor: '#E8EAED',
+              dotHalo: '#111317',
+              badgeText: '#FFFFFF',
+            }
+          : {
+              wake: '#1A73E8',
+              ok: '#1E7E45',
+              warn: '#E37400',
+              danger: '#D93025',
+              grid: '#D1D1D1',
+              axisText: '#666666',
+              subtleLine: '#7A7A7A',
+              sleepFill: 'rgba(26, 115, 232, 0.06)',
+              sleepLabel: '#1A73E8',
+              bedLine: '#9AA0A6',
+              hoverLine: 'rgba(17, 17, 17, 0.18)',
+              dotColor: '#111111',
+              dotHalo: '#FFFFFF',
+              badgeText: '#FFFFFF',
+            };
+      }
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      // ==========================================
+      // 3. FARMAKOKINETICKÝ MODEL (PŘESNÉ VZORCE)
+      // ==========================================
+      function umolToMg(umol, weightKg) {
+        return (umol * weightKg * VD_PER_KG * MW_CAFFEINE) / 1000;
+      }
+
+      function mgToUmol(mg, weightKg) {
+        return (mg * 1000) / (weightKg * VD_PER_KG * MW_CAFFEINE);
+      }
+
+      function caffeineAtTime(tHours, drinks, tHalf) {
+        let total = 0;
+        for (let i = 0; i < drinks.length; i++) {
+          const d = drinks[i];
+          const dose = Number(d.mg) || 0;
+          if (dose <= 0) continue;
+          const tDrink = parseTimeToSimHours(d.time);
+          const dt = tHours - tDrink;
+          if (dt <= 0) continue;
+          if (dt < 0.5) {
+            total += dose * Math.pow(0.5, 0.5 / tHalf) * (dt / 0.5);
+          } else {
+            total += dose * Math.pow(0.5, dt / tHalf);
+          }
+        }
+        return total;
+      }
+
+      function getZoneInfo(mg, subtleMg, deltaMg) {
+        if (mg >= deltaMg) return { key: 'danger', label: 'Nad prahem útlumu delta' };
+        if (mg >= subtleMg) return { key: 'warn', label: 'Pásmo jemného dopadu' };
+        return { key: 'ok', label: 'Nízká zbytková hladina' };
+      }
+
+      // ==========================================
+      // 4. STAV APLIKACE A LOCALSTORAGE
+      // ==========================================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = cloneDefaultState();
+          return {
+            bedtime: typeof parsed.bedtime === 'number' ? Math.min(26, Math.max(20, parsed.bedtime)) : def.bedtime,
+            sleepDuration: typeof parsed.sleepDuration === 'number' ? Math.min(10, Math.max(5, parsed.sleepDuration)) : def.sleepDuration,
+            halfLife: typeof parsed.halfLife === 'number' ? Math.min(12, Math.max(2, parsed.halfLife)) : def.halfLife,
+            halfLifeProfile: typeof parsed.halfLifeProfile === 'string' ? parsed.halfLifeProfile : def.halfLifeProfile,
+            weight: typeof parsed.weight === 'number' ? Math.min(120, Math.max(45, parsed.weight)) : def.weight,
+            darkMode: Boolean(parsed.darkMode),
+            drinks: Array.isArray(parsed.drinks)
+              ? parsed.drinks.map(d => ({
+                  type: DRINK_MAP[d.type] ? d.type : 'custom',
+                  time: typeof d.time === 'string' && /^\d{2}:\d{2}$/.test(d.time) ? d.time : '08:00',
+                  mg: Math.min(600, Math.max(0, Number(d.mg) || 0)),
+                }))
+              : def.drinks,
+          };
+        } catch {
+          return cloneDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignorovat chyby při omezeném localStorage
+        }
+      }
+
+      let state = loadState();
+      let lastSim = null;
+      let hoverIndex = -1;
+
+      // ==========================================
+      // 5. DOM REFERENCE
+      // ==========================================
+      const elThemeToggle = document.getElementById('themeToggle');
+      const elMetaThemeColor = document.getElementById('metaThemeColor');
+      const elBedtimeSlider = document.getElementById('bedtimeSlider');
+      const elBedtimeDisplay = document.getElementById('bedtimeDisplay');
+      const elSleepSlider = document.getElementById('sleepSlider');
+      const elSleepDisplay = document.getElementById('sleepDisplay');
+      const elHalfLifeProfile = document.getElementById('halfLifeProfile');
+      const elHalfLifeSlider = document.getElementById('halfLifeSlider');
+      const elHalfLifeDisplay = document.getElementById('halfLifeDisplay');
+      const elWeightSlider = document.getElementById('weightSlider');
+      const elWeightDisplay = document.getElementById('weightDisplay');
+      const elWeightThresholds = document.getElementById('weightThresholds');
+      const elDrinksList = document.getElementById('drinksList');
+
+      const elKpiBedCard = document.getElementById('kpiBedCard');
+      const elKpiBedMg = document.getElementById('kpiBedMg');
+      const elKpiBedStatus = document.getElementById('kpiBedStatus');
+      const elKpiPlasma = document.getElementById('kpiPlasma');
+      const elKpiDeltaTime = document.getElementById('kpiDeltaTime');
+      const elKpiTotalMg = document.getElementById('kpiTotalMg');
+      const elKpiEfsa = document.getElementById('kpiEfsa');
+      const elKpiLatestFilter = document.getElementById('kpiLatestFilter');
+      const elKpiLastOffset = document.getElementById('kpiLastOffset');
+
+      const elChartWrap = document.getElementById('chartWrap');
+      const elCanvas = document.getElementById('caffeineCanvas');
+      const elTooltip = document.getElementById('chartTooltip');
+
+      const presetBtns = document.querySelectorAll('.preset-btn');
+      const quickAddBtns = document.querySelectorAll('.quick-btn');
+      const elClearAllBtn = document.getElementById('clearAllBtn');
+
+      // ==========================================
+      // 6. VLASTNÍ OFFLINE CANVAS GRAF
+      // ==========================================
+      const CHART_PAD = { top: 14, right: 14, bottom: 28, left: 50 };
+
+      function getPlotMetrics() {
+        const w = elChartWrap.clientWidth || 300;
+        const h = elChartWrap.clientHeight || 320;
+        return {
+          w,
+          h,
+          left: CHART_PAD.left,
+          right: w - CHART_PAD.right,
+          top: CHART_PAD.top,
+          bottom: h - CHART_PAD.bottom,
+          plotW: Math.max(10, w - CHART_PAD.left - CHART_PAD.right),
+          plotH: Math.max(10, h - CHART_PAD.top - CHART_PAD.bottom),
+        };
+      }
+
+      function renderCanvasChart() {
+        if (!lastSim) return;
+
+        const m = getPlotMetrics();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const targetW = Math.round(m.w * dpr);
+        const targetH = Math.round(m.h * dpr);
+        if (elCanvas.width !== targetW || elCanvas.height !== targetH) {
+          elCanvas.width = targetW;
+          elCanvas.height = targetH;
+        }
+
+        const ctx = elCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, m.w, m.h);
+
+        const palette = getPalette(state.darkMode);
+        const { points, xMin, wakeTime, yMax, deltaMg, subtleMg, bedMg, bedZone } = lastSim;
+        const xSpan = Math.max(0.25, wakeTime - xMin);
+
+        const xToPx = (xVal) => m.left + ((xVal - xMin) / xSpan) * m.plotW;
+        const yToPx = (yVal) => m.bottom - (Math.max(0, yVal) / yMax) * m.plotH;
+
+        const fontSans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+        // 1. Jemné horizontální mřížky (po 50 mg) + popisky osy Y
+        ctx.font = `11px ${fontSans}`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        for (let val = 0; val <= yMax; val += 50) {
+          const py = Math.round(yToPx(val)) + 0.5;
+          ctx.beginPath();
+          ctx.lineWidth = val === 0 ? 1 : 0.8;
+          ctx.strokeStyle = palette.grid;
+          ctx.moveTo(m.left, py);
+          ctx.lineTo(m.right, py);
+          ctx.stroke();
+
+          ctx.fillStyle = palette.axisText;
+          ctx.fillText(`${val} mg`, m.left - 8, py);
+        }
+
+        // 2. Popisky osy X po 3 hodinách
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = palette.axisText;
+        const firstTick = Math.ceil(xMin / 3) * 3;
+        for (let h = firstTick; h <= wakeTime + 1e-6; h += 3) {
+          const px = xToPx(h);
+          if (px < m.left - 4 || px > m.right + 4) continue;
+          ctx.fillText(formatSimHours(h), px, m.bottom + 9);
+        }
+
+        // 3. Podbarvená zóna spánku + popisek nahoře
+        const xBed = Math.max(m.left, Math.min(m.right, xToPx(state.bedtime)));
+        const xWake = Math.max(m.left, Math.min(m.right, xToPx(wakeTime)));
+
+        if (xWake > xBed) {
+          ctx.fillStyle = palette.sleepFill;
+          ctx.fillRect(xBed, m.top, xWake - xBed, m.bottom - m.top);
+
+          const sleepLabel = `Spánek ${formatSimHours(state.bedtime)}–${formatSimHours(wakeTime)}`;
+          ctx.font = `500 11px ${fontSans}`;
+          const tw = ctx.measureText(sleepLabel).width;
+          if (xWake - xBed > 46) {
+            ctx.fillStyle = palette.sleepLabel;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            const labelX = Math.min(m.right - tw / 2 - 4, Math.max(xBed + tw / 2 + 4, (xBed + xWake) / 2));
+            ctx.fillText(sleepLabel, labelX, m.top + 6);
+          }
+        }
+
+        // 4. Horizontální přerušované prahové čáry + přímé popisky
+        const yDelta = yToPx(deltaMg);
+        const ySubtle = yToPx(subtleMg);
+
+        const drawDashedHLine = (py, color) => {
+          if (py < m.top || py > m.bottom) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = color;
+          ctx.moveTo(m.left, py);
+          ctx.lineTo(m.right, py);
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        drawDashedHLine(yDelta, palette.danger);
+        drawDashedHLine(ySubtle, palette.subtleLine);
+
+        ctx.font = `500 11px ${fontSans}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+
+        let deltaLabelY = yDelta - 4;
+        let subtleLabelY = ySubtle - 4;
+        if (subtleLabelY - deltaLabelY < 14) {
+          deltaLabelY = Math.max(m.top + 14, subtleLabelY - 14);
+        }
+
+        const drawHaloLabel = (text, lx, ly, color) => {
+          if (ly < m.top + 8 || ly > m.bottom) return;
+          ctx.save();
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = palette.dotHalo;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(text, lx, ly);
+          ctx.fillStyle = color;
+          ctx.fillText(text, lx, ly);
+          ctx.restore();
+        };
+
+        drawHaloLabel(`${Math.round(deltaMg)} mg · útlum delta`, m.left + 6, deltaLabelY, palette.danger);
+        drawHaloLabel(`${Math.round(subtleMg)} mg · jemný práh`, m.left + 6, subtleLabelY, palette.subtleLine);
+
+        // 5. Svislá přerušovaná čára v čase ulehnutí
+        if (xBed >= m.left && xBed <= m.right) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = palette.bedLine;
+          ctx.moveTo(xBed, m.top);
+          ctx.lineTo(xBed, m.bottom);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6. Křivka kofeinu s dynamickým barvením segmentů
+        ctx.save();
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (let i = 0; i < points.length - 1; i++) {
+          const p0 = points[i];
+          const p1 = points[i + 1];
+
+          let segColor;
+          if (p0.x < state.bedtime - 1e-6) {
+            segColor = palette.wake;
+          } else {
+            const yMid = (p0.y + p1.y) / 2;
+            if (yMid >= deltaMg) segColor = palette.danger;
+            else if (yMid >= subtleMg) segColor = palette.warn;
+            else segColor = palette.ok;
+          }
+
+          ctx.beginPath();
+          ctx.strokeStyle = segColor;
+          ctx.moveTo(xToPx(p0.x), yToPx(p0.y));
+          ctx.lineTo(xToPx(p1.x), yToPx(p1.y));
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 7. Malé tmavé tečky na spodní ose X v časech vypití nápojů
+        for (const d of state.drinks) {
+          if ((Number(d.mg) || 0) <= 0) continue;
+          const dx = xToPx(parseTimeToSimHours(d.time));
+          if (dx < m.left || dx > m.right) continue;
+          ctx.beginPath();
+          ctx.arc(dx, m.bottom, 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = palette.dotColor;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = palette.dotHalo;
+          ctx.stroke();
+        }
+
+        // 8. Barevný bod na křivce v čase ulehnutí + pill badge s hodnotou
+        const bx = xToPx(state.bedtime);
+        const by = yToPx(bedMg);
+        const zoneColor = palette[bedZone.key];
+
+        if (bx >= m.left && bx <= m.right) {
+          ctx.beginPath();
+          ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = zoneColor;
+          ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = palette.dotHalo;
+          ctx.stroke();
+
+          const badgeText = `${Math.round(bedMg)} mg`;
+          ctx.font = `600 11.5px ${fontSans}`;
+          const padX = 8;
+          const pillH = 22;
+          const pillW = ctx.measureText(badgeText).width + padX * 2;
+
+          let pillY = by - pillH - 10;
+          if (pillY < m.top + 22) {
+            pillY = by + 11;
+            if (pillY + pillH > m.bottom - 4) {
+              pillY = Math.max(m.top + 4, by - pillH / 2);
+            }
+          }
+          const pillX = Math.max(m.left + 4, Math.min(m.right - pillW - 4, bx - pillW / 2));
+
+          drawRoundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+          ctx.fillStyle = zoneColor;
+          ctx.fill();
+
+          ctx.fillStyle = palette.badgeText;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badgeText, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+        }
+
+        // 9. Zvýraznění aktivního bodu při najetí myší / dotykem
+        if (hoverIndex >= 0 && hoverIndex < points.length) {
+          const hp = points[hoverIndex];
+          const hx = xToPx(hp.x);
+          const hy = yToPx(hp.y);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = palette.hoverLine;
+          ctx.moveTo(hx, m.top);
+          ctx.lineTo(hx, m.bottom);
+          ctx.stroke();
+
+          let dotColor = palette.wake;
+          if (hp.x >= state.bedtime - 1e-6) {
+            if (hp.y >= deltaMg) dotColor = palette.danger;
+            else if (hp.y >= subtleMg) dotColor = palette.warn;
+            else dotColor = palette.ok;
+          }
+
+          ctx.beginPath();
+          ctx.arc(hx, hy, 5.2, 0, Math.PI * 2);
+          ctx.fillStyle = dotColor;
+          ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = palette.dotHalo;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function updateHoverFromClientX(clientX) {
+        if (!lastSim || !lastSim.points.length) return;
+        const rect = elCanvas.getBoundingClientRect();
+        const relX = clientX - rect.left;
+        const m = getPlotMetrics();
+
+        if (relX < m.left - 12 || relX > m.right + 12) {
+          clearHover();
+          return;
+        }
+
+        const clampedX = Math.max(m.left, Math.min(m.right, relX));
+        const ratio = (clampedX - m.left) / m.plotW;
+        const targetHour = lastSim.xMin + ratio * (lastSim.wakeTime - lastSim.xMin);
+
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < lastSim.points.length; i++) {
+          const dist = Math.abs(lastSim.points[i].x - targetHour);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        }
+
+        hoverIndex = bestIdx;
+        renderCanvasChart();
+        showTooltipForPoint(bestIdx, m);
+      }
+
+      function showTooltipForPoint(idx, m) {
+        const pt = lastSim.points[idx];
+        if (!pt) return;
+
+        const tStr = formatSimHours(pt.x);
+        let title = tStr;
+        if (Math.abs(pt.x - state.bedtime) < 0.01) title = `${tStr} · Ulehnutí`;
+        else if (pt.x > state.bedtime && pt.x <= lastSim.wakeTime + 1e-6) title = `${tStr} · Spánek`;
+
+        const plasma = mgToUmol(pt.y, state.weight);
+        const zone = getZoneInfo(pt.y, lastSim.subtleMg, lastSim.deltaMg);
+
+        let html = `<div class="tooltip-title">${title}</div>`;
+        html += `<div>Zbytkový kofein: <strong>${Math.round(pt.y)} mg</strong></div>`;
+        html += `<div>Odhad v plazmě: <strong>${formatCZ(plasma, 2)} µmol/l</strong></div>`;
+        html += `<div>Pásmo: ${zone.label}</div>`;
+
+        const slotKey = Math.round(pt.x * 4);
+        const slotDrinks = lastSim.drinksBySlot[slotKey];
+        if (slotDrinks && slotDrinks.length) {
+          html += '<div class="tooltip-intake">';
+          html += slotDrinks.map(d => {
+            const info = DRINK_MAP[d.type] || DRINK_MAP.custom;
+            const exactSuffix = Math.abs(parseTimeToSimHours(d.time) - pt.x) > 0.01 ? ` (${d.time})` : '';
+            return `Příjem: ${info.short}${exactSuffix} (+${d.mg} mg)`;
+          }).join('<br>');
+          html += '</div>';
+        }
+
+        elTooltip.innerHTML = html;
+        elTooltip.classList.add('visible');
+
+        const xSpan = Math.max(0.25, lastSim.wakeTime - lastSim.xMin);
+        const px = m.left + ((pt.x - lastSim.xMin) / xSpan) * m.plotW;
+        const py = m.bottom - (Math.max(0, pt.y) / lastSim.yMax) * m.plotH;
+
+        const tw = elTooltip.offsetWidth;
+        const th = elTooltip.offsetHeight;
+
+        let left = px + 14;
+        if (left + tw > m.w - 4) {
+          left = px - tw - 14;
+        }
+        left = Math.max(4, Math.min(m.w - tw - 4, left));
+
+        let top = py - th / 2;
+        top = Math.max(6, Math.min(m.h - th - 6, top));
+
+        elTooltip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      }
+
+      function clearHover() {
+        if (hoverIndex !== -1) {
+          hoverIndex = -1;
+          renderCanvasChart();
+        }
+        elTooltip.classList.remove('visible');
+      }
+
+      elCanvas.addEventListener('mousemove', (e) => updateHoverFromClientX(e.clientX));
+      elCanvas.addEventListener('mouseleave', clearHover);
+      elCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length) updateHoverFromClientX(e.touches[0].clientX);
+      }, { passive: true });
+      elCanvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length) updateHoverFromClientX(e.touches[0].clientX);
+      }, { passive: true });
+      elCanvas.addEventListener('touchend', () => {
+        setTimeout(clearHover, 1600);
+      }, { passive: true });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => renderCanvasChart());
+        ro.observe(elChartWrap);
+      } else {
+        window.addEventListener('resize', renderCanvasChart);
+      }
+
+      // ==========================================
+      // 7. VYKRESLENÍ EDITORU NÁPOJŮ A PŘEDVOLEB
+      // ==========================================
+      function updatePresetHighlight() {
+        const currentSig = JSON.stringify(state.drinks.map(d => [d.type, d.time, Number(d.mg)]));
+        presetBtns.forEach(btn => {
+          const key = btn.dataset.preset;
+          const presetSig = JSON.stringify(PRESETS[key].map(d => [d.type, d.time, Number(d.mg)]));
+          btn.classList.toggle('active', currentSig === presetSig);
+        });
+      }
+
+      function renderDrinksList() {
+        if (state.drinks.length === 0) {
+          elDrinksList.innerHTML = `
+            <div class="drinks-empty">
+              Žádné zadané nápoje. Přidejte kávu tlačítkem výše nebo zvolte rychlou předvolbu.
+            </div>
+          `;
+          return;
+        }
+
+        elDrinksList.innerHTML = '';
+        state.drinks.forEach((drink, idx) => {
+          const row = document.createElement('div');
+          row.className = 'drink-row';
+
+          // Výběr typu nápoje
+          const select = document.createElement('select');
+          select.className = 'drink-select';
+          select.setAttribute('aria-label', 'Typ nápoje');
+          DRINK_TYPES.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = t.label;
+            if (t.id === drink.type) opt.selected = true;
+            select.appendChild(opt);
+          });
+          select.addEventListener('change', (e) => {
+            const newType = e.target.value;
+            state.drinks[idx].type = newType;
+            state.drinks[idx].mg = DRINK_MAP[newType].mg;
+            mgInput.value = state.drinks[idx].mg;
+            saveState();
+            updateSimulation();
+          });
+
+          // Čas vypití
+          const timeInput = document.createElement('input');
+          timeInput.type = 'time';
+          timeInput.value = drink.time;
+          timeInput.className = 'drink-time tabular-nums';
+          timeInput.setAttribute('aria-label', 'Čas vypití');
+          timeInput.addEventListener('input', (e) => {
+            if (/^\d{2}:\d{2}$/.test(e.target.value)) {
+              state.drinks[idx].time = e.target.value;
+              saveState();
+              updateSimulation();
+            }
+          });
+
+          // Množství mg
+          const mgWrap = document.createElement('div');
+          mgWrap.className = 'mg-wrap';
+          const mgInput = document.createElement('input');
+          mgInput.type = 'number';
+          mgInput.min = '0';
+          mgInput.max = '600';
+          mgInput.step = '5';
+          mgInput.value = drink.mg;
+          mgInput.className = 'tabular-nums';
+          mgInput.setAttribute('aria-label', 'Množství kofeinu v mg');
+
+          const mgSuffix = document.createElement('span');
+          mgSuffix.className = 'mg-suffix';
+          mgSuffix.textContent = 'mg';
+
+          mgInput.addEventListener('input', (e) => {
+            const rawVal = e.target.value;
+            let num = rawVal === '' ? 0 : Math.min(600, Math.max(0, Number(rawVal)));
+            if (Number.isNaN(num)) num = 0;
+            state.drinks[idx].mg = num;
+            if (state.drinks[idx].type !== 'custom' && DRINK_MAP[state.drinks[idx].type].mg !== num) {
+              state.drinks[idx].type = 'custom';
+              select.value = 'custom';
+            }
+            saveState();
+            updateSimulation();
+          });
+
+          mgWrap.append(mgInput, mgSuffix);
+
+          // Tlačítko smazání
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'del-btn';
+          delBtn.title = 'Smazat nápoj';
+          delBtn.setAttribute('aria-label', 'Smazat nápoj');
+          delBtn.innerHTML = ICON_TRASH;
+          delBtn.addEventListener('click', () => {
+            state.drinks.splice(idx, 1);
+            saveState();
+            renderDrinksList();
+            updateSimulation();
+          });
+
+          row.append(select, timeInput, mgWrap, delBtn);
+          elDrinksList.appendChild(row);
+        });
+      }
+
+      // ==========================================
+      // 8. HLAVNÍ PŘEPOČET SIMULACE A AKTUALIZACE UI
+      // ==========================================
+      function syncControlsFromState() {
+        elBedtimeSlider.value = state.bedtime;
+        elSleepSlider.value = state.sleepDuration;
+        elHalfLifeProfile.value = state.halfLifeProfile;
+        elHalfLifeSlider.step = state.halfLife === 7.9 ? '0.1' : '0.5';
+        elHalfLifeSlider.value = state.halfLife;
+        elWeightSlider.value = state.weight;
+
+        document.documentElement.classList.toggle('dark', state.darkMode);
+        elThemeToggle.innerHTML = state.darkMode ? ICON_SUN : ICON_MOON;
+        if (elMetaThemeColor) {
+          elMetaThemeColor.setAttribute('content', state.darkMode ? '#111317' : '#FFFFFF');
+        }
+      }
+
+      function updateSimulation() {
+        const wakeTime = state.bedtime + state.sleepDuration;
+        const deltaMg = umolToMg(DELTA_UMOL, state.weight);
+        const subtleMg = umolToMg(SUBTLE_UMOL, state.weight);
+        const palette = getPalette(state.darkMode);
+
+        // Popisky ovládacích prvků
+        elBedtimeDisplay.textContent = formatSimHours(state.bedtime);
+        elSleepDisplay.textContent = `${formatCZ(state.sleepDuration, 1)} h (do ${formatSimHours(wakeTime)})`;
+        elHalfLifeDisplay.textContent = `${formatCZ(state.halfLife, 1)} h`;
+        elWeightDisplay.textContent = `${state.weight} kg`;
+        elWeightThresholds.innerHTML = `Práh útlumu delta: <strong>${Math.round(deltaMg)} mg</strong> · Jemný práh: <strong>${Math.round(subtleMg)} mg</strong>`;
+
+        // Výpočty při ulehnutí
+        const bedMg = caffeineAtTime(state.bedtime, state.drinks, state.halfLife);
+        const bedPlasma = mgToUmol(bedMg, state.weight);
+        const bedZone = getZoneInfo(bedMg, subtleMg, deltaMg);
+        const zoneHex = palette[bedZone.key];
+
+        // KPI 1: Při ulehnutí
+        elKpiBedMg.textContent = `${Math.round(bedMg)} mg`;
+        elKpiBedStatus.textContent = bedZone.label;
+        elKpiBedCard.style.borderTopColor = zoneHex;
+        elKpiBedStatus.style.color = zoneHex;
+
+        // KPI 2: Odhad v plazmě
+        elKpiPlasma.innerHTML = `${formatCZ(bedPlasma, 2)} <span class="kpi-unit">µmol/l</span>`;
+        if (bedMg < deltaMg) {
+          elKpiDeltaTime.textContent = 'Pod prahem delta (7,35 µmol/l)';
+          elKpiDeltaTime.className = 'kpi-sub tabular-nums';
+        } else {
+          const tDropHours = state.halfLife * Math.log2(bedMg / deltaMg);
+          if (tDropHours <= state.sleepDuration) {
+            elKpiDeltaTime.textContent = `Pod práh delta v ${formatSimHours(state.bedtime + tDropHours)}`;
+          } else {
+            elKpiDeltaTime.textContent = 'Nad prahem celou noc';
+          }
+          elKpiDeltaTime.className = 'kpi-sub strong-status text-danger tabular-nums';
+        }
+
+        // KPI 3: Celkem za den + EFSA limit
+        const totalMg = state.drinks.reduce((acc, d) => acc + (Number(d.mg) || 0), 0);
+        const isPregnancy = state.halfLifeProfile === 'pregnancy';
+        const efsaLimit = isPregnancy ? 200 : 400;
+        const overLimit = totalMg > efsaLimit;
+
+        elKpiTotalMg.textContent = `${Math.round(totalMg)} mg`;
+        elKpiTotalMg.className = overLimit ? 'kpi-value text-danger tabular-nums' : 'kpi-value tabular-nums';
+
+        if (overLimit) {
+          elKpiEfsa.textContent = `Nad limitem EFSA (${efsaLimit} mg/den)`;
+          elKpiEfsa.className = 'kpi-sub strong-status text-danger tabular-nums';
+        } else {
+          elKpiEfsa.textContent = isPregnancy
+            ? 'Limit EFSA (těhotenství): 200 mg/den'
+            : 'Limit EFSA: 400 mg/den';
+          elKpiEfsa.className = 'kpi-sub tabular-nums';
+        }
+
+        // KPI 4: Nejzazší filtr (107 mg) + odstup poslední dávky
+        const latestOffset = Math.max(0, state.halfLife * Math.log2(107 / subtleMg));
+        elKpiLatestFilter.textContent = latestOffset > 17
+          ? 'Jen ráno'
+          : formatSimHours(state.bedtime - latestOffset);
+
+        const activeDrinks = state.drinks.filter(d => (Number(d.mg) || 0) > 0);
+        if (activeDrinks.length === 0) {
+          elKpiLastOffset.textContent = 'Poslední dávka: —';
+        } else {
+          const latestDrinkHour = Math.max(...activeDrinks.map(d => parseTimeToSimHours(d.time)));
+          const diff = latestDrinkHour - state.bedtime;
+          const sign = diff < -1e-6 ? '−' : (diff > 1e-6 ? '+' : '');
+          elKpiLastOffset.textContent = `Poslední dávka: ${sign}${formatCZ(Math.abs(diff), 1)} h`;
+        }
+
+        // Generování 15minutové časové řady
+        let xMin = 6.0;
+        if (activeDrinks.length > 0) {
+          const earliest = Math.min(...activeDrinks.map(d => parseTimeToSimHours(d.time)));
+          if (earliest < 6.0) {
+            xMin = Math.floor(earliest * 4) / 4;
+          }
+        }
+
+        const points = [];
+        let maxMg = 0;
+        for (let t = xMin; t <= wakeTime + 1e-6; t += 0.25) {
+          const snappedT = Math.round(t * 4) / 4;
+          const val = caffeineAtTime(snappedT, state.drinks, state.halfLife);
+          if (val > maxMg) maxMg = val;
+          points.push({ x: snappedT, y: val });
+        }
+
+        const yMax = Math.max(150, Math.ceil((Math.max(maxMg * 1.12, deltaMg + 30)) / 50) * 50);
+
+        const drinksBySlot = {};
+        for (const d of state.drinks) {
+          if ((Number(d.mg) || 0) <= 0) continue;
+          const slotKey = Math.round(parseTimeToSimHours(d.time) * 4);
+          if (!drinksBySlot[slotKey]) drinksBySlot[slotKey] = [];
+          drinksBySlot[slotKey].push(d);
+        }
+
+        lastSim = {
+          points,
+          xMin,
+          wakeTime,
+          yMax,
+          deltaMg,
+          subtleMg,
+          bedMg,
+          bedZone,
+          drinksBySlot,
+        };
+
+        if (hoverIndex >= points.length) {
+          hoverIndex = -1;
+          elTooltip.classList.remove('visible');
+        }
+
+        updatePresetHighlight();
+        renderCanvasChart();
+      }
+
+      // ==========================================
+      // 9. UDÁLOSTI A INTERAKCE
+      // ==========================================
+      elThemeToggle.addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        syncControlsFromState();
+        saveState();
+        updateSimulation();
+      });
+
+      elBedtimeSlider.addEventListener('input', (e) => {
+        state.bedtime = parseFloat(e.target.value);
+        saveState();
+        updateSimulation();
+      });
+
+      elSleepSlider.addEventListener('input', (e) => {
+        state.sleepDuration = parseFloat(e.target.value);
+        saveState();
+        updateSimulation();
+      });
+
+      elHalfLifeProfile.addEventListener('change', (e) => {
+        const key = e.target.value;
+        state.halfLifeProfile = key;
+        if (key !== 'custom' && HALF_LIFE_PROFILES[key] !== undefined) {
+          state.halfLife = HALF_LIFE_PROFILES[key];
+          elHalfLifeSlider.step = state.halfLife === 7.9 ? '0.1' : '0.5';
+          elHalfLifeSlider.value = state.halfLife;
+        }
+        saveState();
+        updateSimulation();
+      });
+
+      elHalfLifeSlider.addEventListener('input', (e) => {
+        const prev = state.halfLife;
+        let val = parseFloat(e.target.value);
+
+        if (elHalfLifeSlider.step === '0.1') {
+          if (val < 7.9) val = Math.floor(val * 2) / 2;
+          else if (val > 7.9) val = Math.ceil(val * 2) / 2;
+          elHalfLifeSlider.step = '0.5';
+          elHalfLifeSlider.value = val;
+        } else {
+          val = Math.round(val * 2) / 2;
+        }
+
+        if (val === prev && state.halfLifeProfile !== 'custom') return;
+
+        state.halfLife = val;
+        const matched = Object.entries(HALF_LIFE_PROFILES).find(([, v]) => Math.abs(v - val) < 1e-6);
+        state.halfLifeProfile = matched ? matched[0] : 'custom';
+        elHalfLifeProfile.value = state.halfLifeProfile;
+
+        saveState();
+        updateSimulation();
+      });
+
+      elWeightSlider.addEventListener('input', (e) => {
+        state.weight = parseInt(e.target.value, 10);
+        saveState();
+        updateSimulation();
+      });
+
+      presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.preset;
+          if (!PRESETS[key]) return;
+          state.drinks = PRESETS[key].map(d => ({ ...d }));
+          saveState();
+          renderDrinksList();
+          updateSimulation();
+        });
+      });
+
+      elClearAllBtn.addEventListener('click', () => {
+        state.drinks = [];
+        saveState();
+        renderDrinksList();
+        updateSimulation();
+      });
+
+      quickAddBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const typeId = btn.dataset.quickAdd;
+          const spec = DRINK_MAP[typeId];
+          if (!spec) return;
+
+          let nextTimeStr = '08:00';
+          if (state.drinks.length > 0) {
+            const lastDrink = state.drinks[state.drinks.length - 1];
+            const lastHour = parseTimeToSimHours(lastDrink.time);
+            const nextHour = Math.min(lastHour + 2.5, state.bedtime - 1.0);
+            nextTimeStr = formatSimHours(nextHour);
+          }
+
+          state.drinks.push({
+            type: spec.id,
+            time: nextTimeStr,
+            mg: spec.mg,
+          });
+
+          saveState();
+          renderDrinksList();
+          updateSimulation();
+        });
+      });
+
+      // ==========================================
+      // 10. START APLIKACE A REGISTRACE PWA
+      // ==========================================
+      syncControlsFromState();
+      renderDrinksList();
+      updateSimulation();
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
